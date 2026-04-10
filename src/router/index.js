@@ -14,6 +14,8 @@ import Navbar from '@/components/includes/Navbar.vue'
 import Sidebar from '@/components/includes/Sidebar.vue'
 import Footer from '@/components/includes/Footer.vue'
 import ContractDetail from '@/pages/contracts/ContractDetail.vue'
+import ContractReportView from '@/pages/contracts/ContractReportView.vue'
+import Procurement from '@/pages/procurements/procurement.vue'
 const includes = {
   navbar: Navbar,
   sidebar: Sidebar,
@@ -128,6 +130,25 @@ const routes = [
     },
     beforeEnter: requireAuth,
   },
+  {
+  path: '/contracts/report',
+  name: 'contract-report',
+  components: {
+      default: ContractReportView,
+      ...includes,
+    },
+  beforeEnter: requireAuth,
+  
+},
+  {
+  path: '/procurement',
+  name: 'procurement',
+  components: {
+      default: Procurement,
+      ...includes,
+    },
+  beforeEnter: requireAuth,
+},
 ]
 
 export default createRouter({

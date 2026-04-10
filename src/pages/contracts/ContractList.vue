@@ -61,6 +61,8 @@
                 <select v-model="sortBy" class="form-control">
                   <option value="expiry_asc">Expiry: Soonest</option>
                   <option value="expiry_desc">Expiry: Latest</option>
+                  <option value="date_desc">Contract Date: Newest</option>
+                  <option value="date_asc">Contract Date: Oldest</option>
                   <option value="title_asc">Name: A-Z</option>
                   <option value="title_desc">Name: Z-A</option>
                 </select>
@@ -97,6 +99,10 @@
               <i class="fas fa-plus mr-1"></i>
               Add Contract
             </button>
+            <button class="btn btn-success btn-sm ml-2" @click="goReport">
+              <i class="fas fa-print mr-1"></i>
+              Report
+            </button>
           </template>
         </CustomTable>
       </div>
@@ -108,7 +114,7 @@
 
 <script setup>
 import { computed, h, onMounted, onBeforeUnmount, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import CustomTable from '@/components/includes/CustomTable.vue'
 import ContractForm from '@/pages/contracts/ContractForm.vue'
 import { deleteProcurement, listProcurements } from '@/services/procurements.service'
@@ -122,6 +128,7 @@ const filterStatus = ref('')
 const sortBy = ref('expiry_asc')
 
 const formModal = ref(null)
+const router = useRouter()
 
 /**
  * Used to refresh "Days Left" automatically.
@@ -141,6 +148,15 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   if (timer) clearInterval(timer)
 })
+
+function goReport() {
+  router.push({
+    name: 'contract-report',
+    state: {
+      rows: rowsFiltered.value
+    }
+  })
+}
 
 async function load() {
   loading.value = true
@@ -224,7 +240,6 @@ function daysTextClass(days) {
 }
 
 function getDaysLeft(expiredDateValue) {
-  // make it reactive
   now.value
 
   const expiredDate = parseDate(expiredDateValue)
@@ -238,6 +253,11 @@ function getDaysLeft(expiredDateValue) {
 
   const diffMs = expiry.getTime() - today.getTime()
   return Math.ceil(diffMs / (1000 * 60 * 60 * 24))
+}
+
+function getContractDateTime(row) {
+  const d = new Date(row.contract_date || row.contract_approve_date)
+  return isNaN(d.getTime()) ? 0 : d.getTime()
 }
 
 const fiscalYears = computed(() => {
@@ -256,6 +276,14 @@ const rowsFiltered = computed(() => {
   })
 
   filtered = [...filtered].sort((a, b) => {
+    if (sortBy.value === 'date_desc') {
+      return getContractDateTime(b) - getContractDateTime(a) // 🔥 NEWEST FIRST
+    }
+
+    if (sortBy.value === 'date_asc') {
+      return getContractDateTime(a) - getContractDateTime(b)
+    }
+
     if (sortBy.value === 'title_asc') {
       return (a.project_name || a.contract_title || '').localeCompare(
         b.project_name || b.contract_title || ''
@@ -298,7 +326,7 @@ async function remove(row) {
 const columns = computed(() => [
   {
     accessorKey: 'project_id',
-    header: 'PROJECT ID',
+    header: 'CONTRACT ID',
     cell: ({ row }) => row.original.project_id || '—',
     meta: { align: 'center' }
   },
